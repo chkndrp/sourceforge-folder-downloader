@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env sh
 
 #  A recursive sourceforge folder downloader for the linux shell
 #  Copyright (C) 2026 chkndrp
@@ -19,7 +19,10 @@ OVERWRITE=false
 QUIET=false
 NO_RESUME=false
 
-HELP_MESSAGE="usage: sf-downloader.sh <sourceforge folder url> [output directory] [-ow, --overwrite] [-nr, --no-resume] [-q, --quiet]"
+HELP_MESSAGE="usage: sf-downloader.sh <sourceforge folder url> [output directory]
+    [-ow, --overwrite]
+    [-nr, --no-resume]
+    [-q, --quiet]"
 
 # Parse arguments
 while [ $# -gt 0 ]; do
@@ -123,27 +126,28 @@ http_status_check() {
             colored_output "Source check returned a valid HTTP status code" "green"
             ;;
         404)
-            colored_output "Source check returned HTTP status code 404, the destination directory does not exist" "red"
+            colored_output "Source check returned HTTP 404, the destination directory does not exist" "red"
             ;;
         *)
-            colored_output "Source check returned an unusual HTTP status code ($SOURCE_STATUS). Not continuing" "red"
+            colored_output "Source check returned an unusual HTTP ($SOURCE_STATUS). Not continuing" "red"
             ;;
     esac
 }
 
 sourceforge_source_download() {
     page_url="$1"
+
     sf_files_page_h="$(curl_common "$page_url" -s |
-                    grep '<th scope="row" headers="files_name_h">')"
-    download_urls=$(echo "$sf_files_page_h" |
-                    sed -n 's|.*"\(https:[^"]*\).*|\1|p')
+        grep '<th scope="row" headers="files_name_h">')"
+    
+    download_urls=$(echo "$sf_files_page_h" | 
+        sed -n 's|.*"\(https:[^"]*\).*|\1|p')
+    
     subfolders=$(echo "$sf_files_page_h" | 
-                    sed -n 's|.*"/projects/[^/]*/files/\([^"]*\).*|\1|p' |
-                    grep -v '/latest/')
+        sed -n 's|.*"/projects/[^/]*/files/\([^"]*\).*|\1|p' | grep -v '/latest/')
 
     if [ -z "$download_urls" ];
-        then
-            colored_output "Couldn't find any file names in this URL: $page_url" "yellow"
+        then colored_output "Couldn't find any file names in this URL: $page_url" "yellow"
     fi
 
     for download_url in $download_urls
@@ -162,13 +166,19 @@ sourceforge_source_download() {
             # Skip if file exists and overwriting is not allowed
             if [ -f "$output_path" ] && [ "$OVERWRITE" = false ]; 
                 then
-                    colored_output "Skipping '$download_filename' - file already exists and overwriting is not allowed" "yellow"
+                    colored_output "Skipping '$download_filename' - file exists and overwriting is not allowed" "yellow"
                     continue
             fi
 
             if [ -z "$download_dirname_from_root" ];
-                then colored_output "Downloading '$download_filename' from the root folder of project '$PROJECT'" "cyan"
-                else colored_output "Downloading '$download_filename' from directory '$download_dirname_from_root' in project '$PROJECT'" "cyan"
+                then
+                    colored_output \
+                        "Downloading '$download_filename' from the root folder of project '$PROJECT'" \
+                        "cyan"
+                else
+                    colored_output \
+                        "Downloading '$download_filename' from directory '$download_dirname_from_root' in project '$PROJECT'" \
+                        "cyan"
             fi
 
             target_path="$output_path.part"
@@ -208,8 +218,7 @@ sourceforge_source_download() {
     done
 
     for subfolder in $subfolders
-        do
-            sourceforge_source_download "$SOURCE/$subfolder"
+        do sourceforge_source_download "$SOURCE/$subfolder"
     done
 }
 
